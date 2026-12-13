@@ -21,15 +21,16 @@ module_install() {
   fi
 
   log "asdf" "Installing asdf plugins"
-  asdf plugin add ruby    https://github.com/asdf-vm/asdf-ruby.git    2>/dev/null || true
-  asdf plugin add erlang  https://github.com/asdf-vm/asdf-erlang.git  2>/dev/null || true
-  asdf plugin add elixir  https://github.com/asdf-vm/asdf-elixir.git  2>/dev/null || true
+  asdf plugin add ruby    https://github.com/asdf-vm/asdf-ruby.git          2>/dev/null || true
+  asdf plugin add erlang  https://github.com/asdf-vm/asdf-erlang.git        2>/dev/null || true
+  asdf plugin add elixir  https://github.com/asdf-vm/asdf-elixir.git        2>/dev/null || true
+  asdf plugin add golang  https://github.com/asdf-community/asdf-golang.git 2>/dev/null || true
 
   if [[ "$MODE" == "PERSONAL" ]]; then
     asdf plugin add nodejs https://github.com/asdf-vm/asdf-nodejs.git 2>/dev/null || true
-    asdf plugin add yarn                                               2>/dev/null || true
-    asdf plugin add python                                             2>/dev/null || true
-    asdf plugin add bun                                                2>/dev/null || true
+    asdf plugin add yarn                                              2>/dev/null || true
+    asdf plugin add python                                            2>/dev/null || true
+    asdf plugin add bun                                               2>/dev/null || true
   fi
 
   if [[ "$UPDATE" == "true" ]]; then
