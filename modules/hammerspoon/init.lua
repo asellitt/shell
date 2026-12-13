@@ -1,5 +1,7 @@
--- Window management on a 6-column grid
+-- terminal control via the hs CLI
+require("hs.ipc")
 
+-- Window management on a 6-column grid
 local mods  = { "ctrl", "alt" }
 local modsD = { "ctrl", "alt", "cmd" }
 
