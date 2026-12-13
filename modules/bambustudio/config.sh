@@ -8,6 +8,6 @@ module_install() {
 
   if is_macos; then
     log "bambustudio" "Trusting Bambuddy CA in Bambu Studio"
-    bambuddy_trust_ca "Bambu Studio" "/Applications/BambuStudio.app/Contents/Resources/cert"
+    bambuddy_trust_ca_in_app "Bambu Studio" "/Applications/BambuStudio.app" "Contents/Resources/cert"
   fi
 }

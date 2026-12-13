@@ -89,3 +89,70 @@ bambuddy_trust_ca() {
 
   log "bambuddy" "${slicer_name}: appended Bambuddy CA ($(grep -c 'BEGIN CERTIFICATE' "$cert_path") certs in bundle) — fully quit and relaunch it"
 }
+
+
+# Prints the entitlements Bambu Studio ships with. Used only if the app's own
+# can't be read.
+_bambuddy_fallback_entitlements() {
+  cat <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+<key>com.apple.security.cs.disable-library-validation</key><true/>
+</dict></plist>
+EOF
+}
+
+# Saves the app's entitlements to $2, falling back to defaults if unreadable.
+_bambuddy_save_entitlements() {
+  local app="$1" out="$2"
+
+  codesign -d --entitlements :- "$app" 2>/dev/null > "$out"
+  [[ -s "$out" ]] && return 0
+
+  log_warn "bambuddy" "could not read entitlements from ${app} — using defaults"
+  _bambuddy_fallback_entitlements > "$out"
+}
+
+# Editing a bundle breaks its seal. Re-signing alone isn't enough: a clean
+# copy is needed to drop com.apple.provenance, or Gatekeeper still blocks it.
+_bambuddy_resign_app_bundle() {
+  local app="$1" entitlements="$2"
+  local workdir copy status
+  workdir="$(mktemp -d)"
+  copy="${workdir}/$(basename "$app")"
+
+  ditto --noextattr --noqtn "$app" "$copy" &&
+    codesign --force --deep --options runtime --sign - --entitlements "$entitlements" "$copy" &&
+    sudo rm -rf "$app" &&
+    sudo mv "$copy" "$app"
+  status=$?
+
+  rm -rf "$workdir"
+  return "$status"
+}
+
+# Trusts the Bambuddy CA in a macOS slicer bundle, re-signing only if the
+# cert actually changed.
+#   $1 slicer name, $2 app path, $3 cert dir relative to the app
+bambuddy_trust_ca_in_app() {
+  local slicer_name="$1" app="$2" cert_subdir="$3"
+  local cert_dir="${app}/${cert_subdir}"
+  local cert_path="${cert_dir}/printer.cer"
+  local entitlements checksum_before
+
+  entitlements="$(mktemp)"
+  # Must be read before the bundle is modified
+  _bambuddy_save_entitlements "$app" "$entitlements"
+  checksum_before="$(shasum "$cert_path" 2>/dev/null)"
+
+  bambuddy_trust_ca "$slicer_name" "$cert_dir"
+
+  if [[ "$checksum_before" != "$(shasum "$cert_path" 2>/dev/null)" ]]; then
+    log "bambuddy" "${slicer_name}: re-signing modified bundle"
+    _bambuddy_resign_app_bundle "$app" "$entitlements" ||
+      log_warn "bambuddy" "${slicer_name}: re-sign failed — app will report as damaged"
+  fi
+
+  rm -f "$entitlements"
+}
