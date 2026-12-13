@@ -12,8 +12,6 @@ git branch |
   grep -v "^* " |
   grep -v "/master$" |
   grep -v "^[* ] main$" |
-  grep -v "^[* ] production$" |
-  grep -v "^[* ] green$" |
   xargs git branch -D
 
 echo ''
@@ -22,8 +20,6 @@ git branch -r |
   grep -v "^* " |
   grep -v "/master$" |
   grep -v "/main$" |
-  grep -v "/production$" |
-  grep -v "/green$" |
   xargs git branch -D -r
 
 
